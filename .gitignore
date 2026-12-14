@@ -24,6 +24,7 @@ data/raw/*
 !data/raw/README.md
 !data/raw/test_run.jsonl
 !data/raw/test_run_meta.json
+!data/raw/benchmark_b10000.jsonl
 *.xlsx
 *.xls
 *.part

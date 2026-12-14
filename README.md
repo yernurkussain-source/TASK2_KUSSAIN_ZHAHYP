@@ -6,7 +6,28 @@
 
 **Report:** [`reports/TASK3_KUSSAIN_ZHAKYP_REPORT.pdf`](reports/TASK3_KUSSAIN_ZHAKYP_REPORT.pdf) (LaTeX source in `reports/latex/`), with the results section as Markdown in [`reports/paper_section_4.md`](reports/paper_section_4.md).
 
-**Paper:** four-page IEEE conference paper [`paper/KUSSAIN_ZHAKYP_IEEE_PAPER.pdf`](paper/KUSSAIN_ZHAKYP_IEEE_PAPER.pdf) (LaTeX source, BibTeX file and build notes in [`paper/`](paper/README.md)).
+**Paper:** four-page IEEE conference paper, final version revised after peer review: [`paper/KUSSAIN_ZHAKYP_IEEE_PAPER.pdf`](paper/KUSSAIN_ZHAKYP_IEEE_PAPER.pdf) (LaTeX source, BibTeX file and build notes in [`paper/`](paper/README.md); point-by-point changes in [`paper/RESPONSE_TO_REVIEWERS.md`](paper/RESPONSE_TO_REVIEWERS.md)).
+
+## Reproduce the paper in one command
+
+```bash
+python -m pip install -r requirements.txt
+python src/run_pipeline.py        # statistics, robustness analyses, figures, paper macros (about 30 s)
+cd paper && latexmk -pdf main.tex # optional: rebuild the PDF (needs TeX Live with IEEEtran)
+```
+
+Every number in the paper is a LaTeX macro written by the pipeline, so the PDF cannot drift from the outputs. Where each paper element comes from:
+
+| Paper element | Produced by | Output file |
+|---|---|---|
+| ρ, CIs, permutation p, Kruskal–Wallis, OLS (Sec. III-A, III-B) | `src/process_data.py` | `reports/results.json` |
+| Table I: group medians, IQR, contrasts | `src/process_data.py` | `data/processed/survey_group_summary.csv`, `survey_reference_comparisons.csv` |
+| Sample overlap, multiverse, linearity and proportional-odds models, adjacent levels, power | `src/robustness.py` | `reports/robustness.json`, `data/processed/robustness_*.csv` |
+| Fig. 2: effect estimates | `paper/make_assets.py` | `paper/generated/fig_effects.pdf` |
+| Table II, main benchmark (6 workloads, B = 1,000) | `src/collector.py` → `src/process_data.py` | raw log `data/raw/test_run.jsonl`; `data/processed/pipeline_latency_summary.csv`, `pipeline_speedup.csv` |
+| Table II, supplementary benchmark (n = 285, B = 10,000, 4 implementations, profile) | `src/benchmark_extra.py` | raw log `data/raw/benchmark_b10000.jsonl`; `reports/benchmark_b10000.json` |
+
+The two benchmark logs are the raw output logs of the experiments; no model weights exist, because the study fits no machine-learning model. Re-collect them with `python src/run_pipeline.py --collect --collect-extra` (timings will differ by machine).
 
 ## Overview
 
@@ -24,7 +45,7 @@ RQ: Is the frequency of academic GenAI use associated with unintentional procras
 * H₀: Spearman ρ = 0 between AI-use frequency (ordinal, 1 to 4) and UPS total (6 to 24).
 * H₁: Spearman ρ ≠ 0. Two-sided α = 0.05.
 
-The analysis parameters, reference groups and covariates were fixed in `configs/research.yaml` before the main association was computed. The plan is not a prospective preregistration, because published findings from the source study may have been seen beforehand.
+The analysis parameters, reference groups and covariates are set in `configs/research.yaml` and versioned in the repository history. The analysis was not preregistered.
 
 ## Data
 
@@ -51,8 +72,9 @@ Baselines used for comparison:
 | H₀: ρ = 0 | survey | observed Spearman ρ |
 | Lowest-use reference group (*few times a month* in the main sample; *rarely/never* in Sensitivity B) | survey | every higher use level |
 | Covariates-only OLS model | survey | model with AI-use frequency added |
-| Published estimate: Abbas et al. (2024), β = 0.309 for ChatGPT use and general procrastination | survey | our standardised β (different scale, so only a rough reference) |
+| Context only, not a baseline: Abbas et al. (2024), β = 0.309 (PLS-SEM, eight-item ChatGPT-usage scale, four-item general procrastination scale, 494 students in Pakistan) | survey | our standardised β; not directly comparable |
 | Original loop bootstrap (`benchmark.association`) | pipeline | vectorised bootstrap (`process_data.spearman_bootstrap`) |
+| Lean loop (`rankdata` + `corrcoef`) and SciPy's `scipy.stats.bootstrap` | pipeline | vectorised bootstrap at n = 285, B = 10,000 (`src/benchmark_extra.py`) |
 
 ## Results and discussion
 
@@ -136,7 +158,7 @@ Figure 6 combines the main results: (a) median UPS by use level, (b) effect size
 
 ### Discussion
 
-In this sample, more frequent academic GenAI use goes with more unintentional procrastination. The association is small to moderate (ρ ≈ 0.28, 95% CI [0.18, 0.38]), and the two raw-file analyses give similar estimates (ρ = 0.26 and 0.31), so the authors' unexplained exclusions do not appear to drive it. Our standardised β of 0.29 is close to the β = 0.309 that Abbas et al. (2024) report for ChatGPT use and general procrastination. That study used a different scale, model and population, so the agreement is only a consistency check.
+In this sample, more frequent academic GenAI use goes with more unintentional procrastination. The association is moderate (ρ ≈ 0.28, 95% CI [0.18, 0.38]). The two raw-file analyses give similar estimates (ρ = 0.26 and 0.31), and a 32-specification multiverse of exclusion rules gives ρ = 0.25 to 0.31, so the result is not sensitive to these selection rules. The samples overlap heavily, so this is robustness, not replication. Our standardised β of 0.29 is similar in direction and size to the β = 0.309 that Abbas et al. (2024) report for ChatGPT use and general procrastination, but that study used a different scale, model and population, so the two are not directly comparable.
 
 Several limits apply. The data are cross-sectional self-reports, so the direction is unknown: students who already delay may turn to AI more, or workload may drive both. UPS measures unintentional procrastination in general, while the original research question concerned academic procrastination. The source is a convenience sample recruited online in India, and its education categories mix graduates with current students. The frequency item is ordinal, so the linear model term is an approximation. For Kazakhstan, these results suggest a hypothesis to test with local data; they do not estimate a local effect.
 
@@ -211,6 +233,7 @@ configs/research.yaml          All parameters: paths, hashes, seed, resamples, w
 configs/sample.json            Synthetic smoke-test configuration
 data/raw/test_run.jsonl        Benchmark log (warm-up and benchmark phases)
 data/raw/test_run_meta.json    Hardware, OS and package metadata of that run
+data/raw/benchmark_b10000.jsonl  Supplementary benchmark log (n = 285, B = 10,000, four implementations)
 data/processed/                Coded survey data, exclusion flow, summary tables, metrics_summary.csv
 data/sample/                   Ten synthetic rows used by the smoke test
 docs/domain_model.md           Domain model: LaTeX formalisation, C4 view, STRIDE matrix
@@ -219,6 +242,8 @@ notebooks/01_data_analysis.ipynb   Executed analysis notebook
 paper/                         IEEE paper: main.tex, sections/, references.bib, generated assets, compiled PDF
 reports/figures/               fig1 to fig6 as PDF and 300 DPI PNG; C4 diagram
 reports/results.json           All estimates, guardrails, hashes and package versions
+reports/robustness.json        Sample overlap, multiverse, model specifications, power (after peer review)
+reports/benchmark_b10000.json  Supplementary benchmark summary, environment and profile
 reports/paper_section_4.md     Results section with LaTeX formulas, tables and figure captions
 reports/latex/                 LaTeX report source and generated tables/values
 reports/TASK3_KUSSAIN_ZHAKYP_REPORT.pdf   Compiled report for submission
@@ -227,10 +252,12 @@ src/fetch_data.py              Download and hash check of the source workbooks
 src/process_data.py            Coding, eligibility, statistics and benchmark aggregation
 src/collector.py               Measurement harness
 src/visualize.py               Figure module
-src/run_pipeline.py            One-command entry point
+src/run_pipeline.py            One-command entry point (also runs robustness.py and paper/make_assets.py)
+src/robustness.py              Robustness analyses added after peer review
+src/benchmark_extra.py         Supplementary benchmark with stronger baselines
 src/build_report.py            Builds the results section and LaTeX inputs from the outputs
 src/benchmark.py               Original pipeline (unchanged; the baseline implementation)
-tests/                         30 unit tests
+tests/                         39 unit tests
 ```
 
 ## Citation and licence
