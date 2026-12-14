@@ -1,0 +1,83 @@
+{
+  "design": "n = 285, B = 10000, 3 warm-up + 20 timed runs per implementation, rotating order",
+  "threads": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "timer": "time.perf_counter_ns around the call only; gc.collect() before each call",
+  "cpu": "x86_64",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "logical_cpus": 2,
+  "os": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "loop_variants_identical_ci": true,
+  "profile_original_loop": {
+    "total_s": 4.480455009000002,
+    "spearmanr_cumulative_s": 4.049151289,
+    "rankdata_cumulative_s": 2.3525051990000003,
+    "share_in_spearmanr": 0.9037366251566792,
+    "share_in_rankdata": 0.5250594402297232,
+    "share_spearmanr_overhead_beyond_ranking": 0.37867718492695596
+  },
+  "summary": [
+    {
+      "implementation": "original_loop",
+      "runs": 20,
+      "p50_ms": 2404.5865705,
+      "p50_ci_low": 2387.6092125,
+      "p50_ci_high": 2430.3745925000003,
+      "p95_ms": 2530.6347975,
+      "iqr_ms": 58.69377600000007,
+      "speedup_of_vectorized": 7.725009925975176,
+      "speedup_ci_low": 7.64261192480563,
+      "speedup_ci_high": 8.094916458105642,
+      "rho_ci_low": 0.17710534103741044,
+      "rho_ci_high": 0.3835217024050457
+    },
+    {
+      "implementation": "lean_loop",
+      "runs": 20,
+      "p50_ms": 1523.0861915,
+      "p50_ci_low": 1510.4929379999999,
+      "p50_ci_high": 1543.88401,
+      "p95_ms": 1578.0629713,
+      "iqr_ms": 39.236897000000226,
+      "speedup_of_vectorized": 4.893088937532693,
+      "speedup_ci_low": 4.838229144622511,
+      "speedup_ci_high": 5.123217890199963,
+      "rho_ci_low": 0.17710534103741044,
+      "rho_ci_high": 0.38352170240504563
+    },
+    {
+      "implementation": "scipy_bootstrap",
+      "runs": 20,
+      "p50_ms": 245.8482315,
+      "p50_ci_low": 228.029262,
+      "p50_ci_high": 251.958426,
+      "p95_ms": 260.18223954999996,
+      "iqr_ms": 26.26643925000002,
+      "speedup_of_vectorized": 0.7898156181692535,
+      "speedup_ci_low": 0.7325226618375847,
+      "speedup_ci_high": 0.8265001007851426,
+      "rho_ci_low": 0.17710534103741046,
+      "rho_ci_high": 0.3835217024050457
+    },
+    {
+      "implementation": "vectorized",
+      "runs": 20,
+      "p50_ms": 311.2729425,
+      "p50_ci_low": 297.56618149999997,
+      "p50_ci_high": 313.0420315,
+      "p95_ms": 322.53266545,
+      "iqr_ms": 24.896498500000007,
+      "speedup_of_vectorized": 1.0,
+      "speedup_ci_low": 0.9547616729034238,
+      "speedup_ci_high": 1.045677251149414,
+      "rho_ci_low": 0.17710534103741046,
+      "rho_ci_high": 0.3835217024050457
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "sample_overlap": {
+    "n_main": 285,
+    "n_a": 303,
+    "n_b": 327,
+    "main_matched_in_a": 283,
+    "main_matched_in_b": 283,
+    "main_matched_in_a_ignoring_age": 285,
+    "main_matched_in_b_ignoring_age": 285,
+    "a_subset_of_b": true,
+    "a_and_b_shared": 303,
+    "matching_fields": [
+      "age",
+      "gender",
+      "education",
+      "ai_frequency",
+      "ups_1",
+      "ups_2",
+      "ups_3",
+      "ups_4",
+      "ups_5",
+      "ups_6"
+    ]
+  },
+  "multiverse": {
+    "specifications": 32,
+    "distinct_samples": 20,
+    "n_range": [
+      301,
+      355
+    ],
+    "rho_min": 0.25381044520404467,
+    "rho_median": 0.2972953456111723,
+    "rho_max": 0.30570094533318337,
+    "share_ci_excludes_zero": 1.0
+  },
+  "models": {
+    "covariate_coding": {
+      "age": "years, numeric (18 to 27 in the main sample)",
+      "gender": "female (reference) / male",
+      "education": "bachelor's (reference) / master's",
+      "missing_values": "none: rows with any missing analysed value fail the guardrails"
+    },
+    "linear_r2": 0.0855259896046413,
+    "categorical_r2": 0.0968454058845516,
+    "categorical_delta_r2": 0.09270253090995417,
+    "categorical_level_effects_hc3": {
+      "2": {
+        "b": 1.4564338412333684,
+        "ci95": [
+          -0.2236513571339347,
+          3.1365190396006715
+        ]
+      },
+      "3": {
+        "b": 3.2609733178941918,
+        "ci95": [
+          1.9836557828460513,
+          4.538290852942332
+        ]
+      },
+      "4": {
+        "b": 3.049449428510834,
+        "ci95": [
+          1.463317199838855,
+          4.635581657182813
+        ]
+      }
+    },
+    "linearity_test_classical_f": 1.7421146647086743,
+    "linearity_test_classical_p": 0.17705623258930775,
+    "linearity_test_hc3_f": 1.9205863001284107,
+    "linearity_test_hc3_p": 0.14846014533870247,
+    "linearity_df": [
+      2,
+      278
+    ],
+    "exposure_block_linear_hc3_f": 27.253832527773202,
+    "exposure_block_linear_hc3_p": 3.4826702292845476e-07,
+    "exposure_block_categorical_hc3_f": 9.532815642167588,
+    "exposure_block_categorical_hc3_p": 5.168738981988007e-06,
+    "daily_minus_few_per_week_b_hc3": -0.21152388938335775,
+    "daily_minus_few_per_week_p_hc3": 0.7840957172113739,
+    "proportional_odds": {
+      "log_odds_per_level": 0.4956183448317394,
+      "odds_ratio_per_level": 1.641512946351817,
+      "or_ci95": [
+        1.341139684574125,
+        2.00916040590975
+      ],
+      "lr_chi2": 23.665910416315455,
+      "lr_p": 1.1459455119184498e-06,
+      "converged": true
+    }
+  },
+  "power": {
+    "assumptions": "two-sided, alpha = 0.05, Fisher z approximation, sensitivity (post hoc) analysis",
+    "n": 285,
+    "power_for_rho_0_17": 0.8219473985821798,
+    "minimum_detectable_rho_80pct": 0.1653012057023129
+  },
+  "ups_alpha_sample": "main sample, n = 285"
+}
