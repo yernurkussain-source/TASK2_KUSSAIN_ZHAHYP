@@ -1,73 +1,84 @@
 \section{Results and Discussion}\label{sec:results}
 
-\subsection{Experimental Setup}
-The analysis ran in Python with NumPy~2.3.5, SciPy~1.17.0, pandas~2.3.3 and statsmodels~0.14.5 from a pinned lock file. Thirty unit tests pass, and a Docker build and a fresh-clone run reproduced the committed estimates. The benchmark log holds \vnLog{} records (\vnWarm{} warm-up, \vnBench{} timed) collected on an \vcpu{} with \vncpu{} logical CPUs and Python~\vpyBench.
+We used Python with NumPy~2.3.5, SciPy~1.17.0, pandas~2.3.3~\cite{mckinney2010pandas} and statsmodels~0.14.5~\cite{seabold2010statsmodels} from a lock file; Docker and fresh-clone runs reproduced all estimates. The main benchmark log (\vnLog{} records, \vnWarm{} warm-up) comes from a virtual machine reporting ``\vcpu'' (\vncpu{} vCPUs, 7.8~GB, Linux~6.18, Python~\vpyBench, default BLAS threads), the supplementary one from a similar machine (\xCpu, Ubuntu~24.04, Python~3.13).
 
 \subsection{RQ1: Association}
-In the main sample, GenAI-use frequency and the UPS total~\eqref{eq:ups} were positively associated: $\hat\rho_s=\vrhoMain$ by~\eqref{eq:rho}, 95\% CI \vrhoMainLo--\vrhoMainHi{} by~\eqref{eq:ci}, asymptotic $p=\vpAsymMain$. No permutation in~\eqref{eq:perm} reached the observed value, so $p_{\text{perm}}=1/(B+1)\approx10^{-4}$, and all $10^4$ bootstrap resamples were valid. $H_0$ is therefore rejected. Fig.~\ref{fig:effects} shows that the estimate barely moved in Sensitivity~A ($\hat\rho_s=\vrhoA$) and Sensitivity~B ($\hat\rho_s=\vrhoB$), the two alternative selections of Section~\ref{sec:data}, so the result does not appear to depend on the data authors' undocumented exclusions.
+In the main sample, frequency and the UPS total were positively associated: $\hat\rho_s=\vrhoMain$, 95\% CI \vrhoMainLo--\vrhoMainHi{} (all $10^4$ resamples valid). No permutation reached the observed value, so $p_{\text{perm}}\le1/(B+1)=1.0\times10^{-4}$ (asymptotic $p=\vpAsymMain$), and $H_0$ is rejected. Fig.~\ref{fig:effects} shows similar estimates in Sensitivity~A ($\hat\rho_s=\vrhoA$) and Sensitivity~B ($\hat\rho_s=\vrhoB$). Because these samples share most respondents, their agreement shows robustness to selection rules rather than replication. Across the \rDistinct{} distinct multiverse samples, $\hat\rho_s$ ranged from \rMultiLo{} to \rMultiHi, and every interval excluded zero.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{generated/fig_effects.pdf}
-\caption{Effect estimates with 95\% intervals: Spearman $\hat\rho_s$ in the three samples (bootstrap) and the standardised $\beta$ of model $M_1$ (HC3). The solid line is the null baseline; the dashed line is the estimate of Abbas et al.~\cite{abbas2024harmful}.}
+\caption{Effect estimates with 95\% intervals. Rows 1--3: Spearman $\hat\rho_s$ (bootstrap); row 4: range of $\hat\rho_s$ (thick) and of interval limits (thin) over the multiverse samples; row 5: standardised $\beta$ of model $M_1$ (HC3), a different statistic shown for comparison of size only.}
 \label{fig:effects}
 \end{figure}
 
 \subsection{RQ2: Comparison with Baselines}
-Table~\ref{tab:baselines} compares the estimate with the statistical baselines of Section~\ref{sec:estimators}. The four frequency groups differed overall (Kruskal--Wallis $H=\vkwH$, $p<0.001$, $\varepsilon^2=\vepsSq$). Relative to the monthly reference group (median \pMedOne), students using GenAI a few times a week or every day scored 3.5--4 points higher with medium dominance ($\delta=\pDeltaThree$ and \pDeltaFour), while weekly users did not differ after Holm correction. Against the rarely-or-never group of Sensitivity~B, the corresponding $\delta$ rose to \pDeltaBThree{} and \pDeltaBFour. Adding frequency to the demographic model~\eqref{eq:models} raised $R^2$ from \vrTwoBase{} to \vrTwoProp{} ($F=\vFnested$, $p\vpNested$); each step up the frequency scale corresponded to $\beta=\vbeta$ UPS points (95\% CI \vbetaLo--\vbetaHi). The residuals were not normal (Shapiro--Wilk $p=\vshapiroP$), which supports the rank-based primary metric and the HC3 errors, and showed no clear heteroscedasticity (Breusch--Pagan $p=\vbpP$).
+The four groups differed overall (Kruskal--Wallis $H=\vkwH$, $p<0.001$, $\varepsilon^2=\vepsSq$). In Table~\ref{tab:baselines}, students using GenAI a few times a week or daily had medians 4.0 and 3.5 points above monthly users, a medium dominance~\cite{vargha2000critique}; weekly users did not differ after Holm correction. Against the rarely-or-never group of Sensitivity~B, $\delta$ rose to \pDeltaBThree{} and \pDeltaBFour.
+
+Adding frequency to the demographic model~\eqref{eq:models} raised $R^2$ from \vrTwoBase{} to \vrTwoProp{} (HC3 Wald $F=\rBlockLinF$, $p=\rBlockLinP$), with $\beta=\vbeta$ UPS points per level (95\% CI \vbetaLo--\vbetaHi). Categorical frequency gave $\Delta R^2=\rCatDRTwo$ and effects of \rCatTwo, \rCatThree{} and \rCatFour{} points (weekly, few/week, daily); linearity was not rejected (HC3 $F(\rLinDfA,\rLinDfB)=\rLinF$, $p=\rLinP$). In the proportional-odds model, each level multiplied the odds of a higher total by \rPoOr{} (95\% CI \rPoOrLo--\rPoOrHi, $p=\rPoP$). Residuals were not normal (Shapiro--Wilk~\cite{shapiro1965analysis} $p=\vshapiroP$), which matters little at $n=285$, nor clearly heteroscedastic (Breusch--Pagan~\cite{breusch1979simple} $p=\vbpP$).
 
 \begin{table}[!t]
-\caption{Survey Estimates Against the Statistical Baselines}
+\caption{UPS Totals by Frequency Level and Contrasts with the Lowest-Use Reference Group}
 \label{tab:baselines}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llll@{}}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrcccc@{}}
 \toprule
-Baseline & Proposed & Estimate [95\% CI] & $p$ \\
+Level & $n$ & Median (IQR) & $\Delta$ median [95\% CI] & Cliff's $\delta$ [95\% CI] & $p_{\text{Holm}}$ \\
 \midrule
-$\rho_s=0$ & Main, $\hat\rho_s$ & \vrhoMain{} [\vrhoMainLo, \vrhoMainHi] & $\vpAsymMain$ \\
-$\rho_s=0$ & Sens.\ A, $\hat\rho_s$ & \vrhoA{} [\vrhoALo, \vrhoAHi] & $<0.001$ \\
-$\rho_s=0$ & Sens.\ B, $\hat\rho_s$ & \vrhoB{} [\vrhoBLo, \vrhoBHi] & $<0.001$ \\
-Monthly & Weekly, $\delta$ & $\pDeltaTwo$ $\pDeltaTwoCi$ & $\pHolmTwo^{\dagger}$ \\
-(median \pMedOne) & Few/week, $\delta$ & $\pDeltaThree$ $\pDeltaThreeCi$ & $\pHolmThree^{\dagger}$ \\
- & Daily, $\delta$ & $\pDeltaFour$ $\pDeltaFourCi$ & $\pHolmFour^{\dagger}$ \\
-$M_0$, $R^2=\vrTwoBase$ & $M_1$, $\Delta R^2$ & \vdRTwo{} ($R^2=\vrTwoProp$) & $<0.001$ \\
-Abbas et al., $\beta=0.31$ & Std.\ $\beta$ & \vbetaStd{} [\vbetaStdLo, \vbetaStdHi] & --- \\
+\multicolumn{6}{@{}l}{\emph{Main sample} ($n=285$), reference: monthly} \\
+Monthly & \pNOne & \pMedOne{} (\pIqrOne) & --- & --- & --- \\
+Weekly & \pNTwo & \pMedTwo{} (\pIqrTwo) & \pMedDiffTwo{} \pMedDiffTwoCi & \pDeltaTwo{} \pDeltaTwoCi & \pHolmTwo \\
+Few/week & \pNThree & \pMedThree{} (\pIqrThree) & \pMedDiffThree{} \pMedDiffThreeCi & \pDeltaThree{} \pDeltaThreeCi & $\pHolmThree$ \\
+Daily & \pNFour & \pMedFour{} (\pIqrFour) & \pMedDiffFour{} \pMedDiffFourCi & \pDeltaFour{} \pDeltaFourCi & $\pHolmFour$ \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Sensitivity B} ($n=327$), reference: rarely or never} \\
+Rarely/never & \pNBZero & \pMedBZero{} (\pIqrBZero) & --- & --- & --- \\
+Monthly & \pNBOne & \pMedBOne{} (\pIqrBOne) & \pMedDiffBOne{} \pMedDiffBOneCi & \pDeltaBOne{} \pDeltaBOneCi & \pHolmBOne \\
+Weekly & \pNBTwo & \pMedBTwo{} (\pIqrBTwo) & \pMedDiffBTwo{} \pMedDiffBTwoCi & \pDeltaBTwo{} \pDeltaBTwoCi & \pHolmBTwo \\
+Few/week & \pNBThree & \pMedBThree{} (\pIqrBThree) & \pMedDiffBThree{} \pMedDiffBThreeCi & \pDeltaBThree{} \pDeltaBThreeCi & $\pHolmBThree$ \\
+Daily & \pNBFour & \pMedBFour{} (\pIqrBFour) & \pMedDiffBFour{} \pMedDiffBFourCi & \pDeltaBFour{} \pDeltaBFourCi & $\pHolmBFour$ \\
 \bottomrule
-\multicolumn{4}{@{}l@{}}{\scriptsize $^{\dagger}$Holm-adjusted Mann--Whitney $p$; $\delta$ is Cliff's dominance.}\\
+\multicolumn{6}{@{}l@{}}{Holm-adjusted two-sided Mann--Whitney $p$ within each sample; CIs by bootstrap.}\\
 \end{tabular}
 \end{table}
 
 \subsection{RQ3: Pipeline Performance}
-Table~\ref{tab:bench} and Fig.~\ref{fig:latency} compare the two implementations under the design of Section~\ref{sec:pipeline}. The vectorised bootstrap was faster at every workload, with $\mathcal{S}$ in~\eqref{eq:speedup} falling from \vspeedMax{} at 50 records to \vspeedMin{} at 2{,}000. The loop pays a fixed cost of one library call per resample, which dominates small inputs; as $n$ grows, ranking itself dominates both versions and the gap narrows. Over \vnPaired{} paired runs on identical inputs, the largest difference between the estimates was $2.2\times10^{-16}$, no run failed unexpectedly ($e=0$), and all \vnInjected{} injected invalid batches were rejected ($d=1$).
+In Table~\ref{tab:bench}, the vectorised bootstrap was faster at every size, with $\mathcal{S}$~\eqref{eq:speedup} falling from \pSpeedFifty{} at 50 records to \pSpeedTwoThousand{} at 2{,}000. Of the $6\times30=180$ timed repetitions, 25 received an invalid batch (realised rate \pInjectRate\%, nominal 10\%); all were rejected ($d=1$), none failed unexpectedly ($e=0$), and the other \vnPaired{} pairs differed by at most $2.2\times10^{-16}$, a correctness check, as identical indices make equal estimates expected.
+
+At the analysis setting, the original loop spent \xShareSpearman\% of its time in \texttt{spearmanr} (\xShareRank\% ranking, \xShareOverhead\% checks and overhead). The lean loop saved a third of the time and vectorisation a further 4.9-fold; SciPy's \texttt{bootstrap} needed 21\% less time than ours, with the same interval. The gain thus comes from vectorisation, which libraries already offer; ours adds the degenerate-resample guardrail and the original resamples.
 
 \begin{table}[!t]
-\caption{Median (p95) Latency per Analysis Call in ms}
+\caption{Median Latency per Analysis Call (ms) with 95\% CIs}
 \label{tab:bench}
 \centering
-\footnotesize
-\begin{tabular}{@{}rccc@{}}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrc@{}}
 \toprule
-Records & Loop (baseline) & Vectorised & Speed-up $\mathcal{S}$ [95\% CI] \\
+\multicolumn{4}{@{}l}{\emph{Main benchmark}, $B=10^3$: loop (baseline) vs.\ vectorised} \\
+Records & Loop & Vectorised & Speed-up $\mathcal{S}$ [95\% CI] \\
 \midrule
-50 & \pLatLoopFifty{} (\pLatHighLoopFifty) & \textbf{\pLatVecFifty} (\pLatHighVecFifty) & \pSpeedFifty{} \pSpeedFiftyCi \\
-285 & \pLatLoopTwoEightyFive{} (\pLatHighLoopTwoEightyFive) & \textbf{\pLatVecTwoEightyFive} (\pLatHighVecTwoEightyFive) & \pSpeedTwoEightyFive{} \pSpeedTwoEightyFiveCi \\
-2{,}000 & \pLatLoopTwoThousand{} (\pLatHighLoopTwoThousand) & \textbf{\pLatVecTwoThousand} (\pLatHighVecTwoThousand) & \pSpeedTwoThousand{} \pSpeedTwoThousandCi \\
+50 & \pLatLoopFifty & \textbf{\pLatVecFifty} & \pSpeedFifty{} \pSpeedFiftyCi \\
+100 & \pLatLoopHundred & \textbf{\pLatVecHundred} & \pSpeedHundred{} \pSpeedHundredCi \\
+285 & \pLatLoopTwoEightyFive & \textbf{\pLatVecTwoEightyFive} & \pSpeedTwoEightyFive{} \pSpeedTwoEightyFiveCi \\
+500 & \pLatLoopFiveHundred & \textbf{\pLatVecFiveHundred} & \pSpeedFiveHundred{} \pSpeedFiveHundredCi \\
+1{,}000 & \pLatLoopThousand & \textbf{\pLatVecThousand} & \pSpeedThousand{} \pSpeedThousandCi \\
+2{,}000 & \pLatLoopTwoThousand & \textbf{\pLatVecTwoThousand} & \pSpeedTwoThousand{} \pSpeedTwoThousandCi \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Supplementary}, $n=285$, $B=10^4$} \\
+Implementation & \multicolumn{2}{c}{Median [95\% CI]} & Time relative to ours \\
+\midrule
+Original loop & \multicolumn{2}{c}{\xLatOrig{} \xLatOrigCi} & \xRelOrig{} \xRelOrigCi \\
+Lean loop & \multicolumn{2}{c}{\xLatLean{} \xLatLeanCi} & \xRelLean{} \xRelLeanCi \\
+SciPy \texttt{bootstrap} & \multicolumn{2}{c}{\textbf{\xLatScipy} \xLatScipyCi} & \xRelScipy{} \xRelScipyCi \\
+Ours (vectorised) & \multicolumn{2}{c}{\xLatOurs{} \xLatOursCi} & 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{generated/fig_latency.pdf}
-\caption{Median latency against workload size (log--log). Shaded bands are 95\% bootstrap intervals of the median; labels give the speed-up $\mathcal{S}$.}
-\label{fig:latency}
-\end{figure}
-
 \subsection{Discussion}\label{sec:discussion}
-The results suggest a positive but modest association. By norms for individual-differences research, $\hat\rho_s\approx0.28$ sits near the ``relatively large'' range~\cite{gignac2016effect}, yet frequency explained only about 8\% of the variance in UPS totals. The estimate agrees with the cross-sectional $\beta=0.309$ of Abbas et al.~\cite{abbas2024harmful}, which lies inside our interval (Fig.~\ref{fig:effects}). The panel evidence~\cite{zhao2026panel}, however, implies that a correlation of this size may reflect stable individual differences, such as workload or self-regulation, rather than an effect of GenAI on procrastination. The plateau between use a few times a week and daily use points in the same direction: more frequent use was not associated with ever higher scores.
+The association is moderate: $\hat\rho_s\approx0.28$ lies between the ``typical'' and ``relatively large'' benchmarks for individual differences~\cite{gignac2016effect}, yet frequency explained only about 8\% of the variance. It resembles the $\beta=0.309$ of~\cite{abbas2024harmful} in direction and size, but that study used a usage-intensity scale, a general procrastination measure and a structural model, so the two are not directly comparable. Daily users did not score above few-per-week users ($\Delta$ median \rAdjMed{} \rAdjMedCi, $\delta=\rAdjDelta$ \rAdjDeltaCi): consistent with a plateau, but too imprecise to confirm one. The panel evidence~\cite{zhao2026panel} leaves open that stable traits, such as self-regulation, underlie a correlation of this size; if so, restricting how often students use GenAI would not by itself reduce procrastination, a hypothesis for intervention studies rather than our finding.
 
-For Kazakhstan, the estimate is best treated as a hypothesis. With most students already using AI weekly~\cite{askarkyzy2024perceptions}, exposure would be concentrated in the upper levels, a range restriction that would tend to attenuate $\rho_s$. Within our experimental envelope, the engineering result is clearer: removing per-resample library calls gives a three- to 28-fold latency gain without changing a single reported estimate.
-
-These findings have a practical reading. Usage frequency alone appears to be a weak marker of procrastination risk, so policies that simply restrict how often students may use GenAI are unlikely to address the behaviour. Guidance on the purpose of use and support for self-regulation, which the panel evidence links to later academic functioning~\cite{zhao2026panel}, seem more promising targets. For researchers, the pipeline shows that a full bootstrap analysis of a few hundred respondents can run in under a second, which makes repeated sensitivity analyses cheap enough to report routinely.
+A test in Kazakhstan, where most students use AI weekly~\cite{askarkyzy2024perceptions}, would need a validated Kazakh or Russian UPS and enough low-use respondents, since concentrated exposure attenuates $\rho_s$; $n=285$ detects $\rho_s\ge\rMinRho$ with 80\% power.

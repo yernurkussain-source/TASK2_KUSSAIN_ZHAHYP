@@ -4,9 +4,10 @@ Run from the repository root after ``python src/run_pipeline.py``:
 
     python paper/make_assets.py
 
-It copies the LaTeX value macros written by ``src/build_report.py`` and draws the two
-column-width result figures, so every number and plot in the paper comes from
-``reports/results.json`` and ``data/processed/``.
+It copies the LaTeX value macros written by ``src/build_report.py``, writes the extra macros
+for the tables and the robustness and supplementary benchmark results, and draws the
+column-width effect figure, so every number and plot in the paper comes from
+``reports/*.json`` and ``data/processed/``.
 """
 from __future__ import annotations
 
@@ -41,102 +42,165 @@ def save(fig, name: str) -> None:
     plt.close(fig)
 
 
-def fig_effects(res: dict) -> None:
+def fig_effects(res: dict, rob: dict) -> None:
     assoc = {a['analysis']: a for a in res['survey']['association']}
     beta = res['survey']['models_main']['proposed']
+    multi = pd.read_csv(ROOT / 'data/processed/robustness_multiverse.csv')
+    multi = multi[multi['distinct_sample']]
     rows = [
-        ('Main sample ($n$=285), $\\hat\\rho_s$', assoc['main_cleaned_n285']['spearman_rho'],
+        ('Main sample ($n$=285)', assoc['main_cleaned_n285']['spearman_rho'],
          assoc['main_cleaned_n285']['ci95_percentile_bootstrap'], 'o', PALETTE[0]),
-        ('Sensitivity A ($n$=303), $\\hat\\rho_s$', assoc['sensitivity_a_raw_independent']['spearman_rho'],
+        ('Sensitivity A ($n$=303)', assoc['sensitivity_a_raw_independent']['spearman_rho'],
          assoc['sensitivity_a_raw_independent']['ci95_percentile_bootstrap'], 's', PALETTE[1]),
-        ('Sensitivity B ($n$=327), $\\hat\\rho_s$', assoc['sensitivity_b_raw_five_level']['spearman_rho'],
+        ('Sensitivity B ($n$=327)', assoc['sensitivity_b_raw_five_level']['spearman_rho'],
          assoc['sensitivity_b_raw_five_level']['ci95_percentile_bootstrap'], '^', PALETTE[2]),
-        ('Adjusted model, standardised $\\beta$', beta['standardised_beta'],
-         beta['standardised_beta_ci95_hc3'], 'D', PALETTE[3]),
     ]
-    fig, ax = plt.subplots(figsize=(COLUMN_IN, 1.7))
+    fig, ax = plt.subplots(figsize=(COLUMN_IN, 1.6))
     for i, (label, est, (lo, hi), marker, colour) in enumerate(rows):
         ax.errorbar(est, i, xerr=[[est - lo], [hi - est]], fmt=marker, color=colour, ms=4.5,
-                    capsize=2.5, lw=1.1, mfc='white' if marker in ('s', 'D') else colour)
-        ax.text(hi + 0.012, i, f'{est:.2f} [{lo:.2f}, {hi:.2f}]', va='center', fontsize=6.5)
+                    capsize=2.5, lw=1.1, mfc='white' if marker == 's' else colour)
+        ax.text(hi + 0.012, i, f'{est:.2f} [{lo:.2f}, {hi:.2f}]', va='center', fontsize=7)
+    # Multiverse: range of point estimates and envelope of their intervals over distinct samples.
+    i = 3
+    ax.plot([multi['ci_low'].min(), multi['ci_high'].max()], [i, i], color='0.6', lw=1.1)
+    ax.plot([multi['rho'].min(), multi['rho'].max()], [i, i], color=PALETTE[4], lw=4.5, solid_capstyle='butt')
+    ax.text(multi['ci_high'].max() + 0.012, i, f"{multi['rho'].min():.2f}\u2013{multi['rho'].max():.2f}",
+            va='center', fontsize=7)
+    # Adjusted model: a different statistic, drawn below a separator.
+    est, (lo, hi) = beta['standardised_beta'], beta['standardised_beta_ci95_hc3']
+    ax.axhline(3.6, color='0.75', lw=0.5)
+    ax.errorbar(est, 4.2, xerr=[[est - lo], [hi - est]], fmt='D', color=PALETTE[3], ms=4.5, capsize=2.5,
+                lw=1.1, mfc='white')
+    ax.text(hi + 0.012, 4.2, f'{est:.2f} [{lo:.2f}, {hi:.2f}]', va='center', fontsize=7)
     ax.axvline(0, color='0.3', lw=0.8)
-    ax.axvline(0.309, color='0.45', lw=0.8, ls='--')
-    ax.text(0.006, -0.62, '$H_0$: no association', fontsize=6.5, color='0.3', va='center')
-    ax.text(0.317, -0.62, 'Abbas et al. (2024): $\\beta$ = 0.31', fontsize=6.5, color='0.35', va='center')
-    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.text(0.008, -0.85, '$H_0$: no association', fontsize=6.5, color='0.3', va='center')
+    labels = [r[0] for r in rows] + [f"Multiverse ({len(multi)} samples)", 'OLS $M_1$, std. $\\beta$']
+    ax.set_yticks([0, 1, 2, 3, 4.2], labels)
     ax.invert_yaxis()
-    ax.set_ylim(3.45, -0.85)
+    ax.set_ylim(4.7, -1.15)
     ax.set_xlim(-0.03, 0.62)
-    ax.set_xlabel('Effect estimate with 95% interval (unitless)')
+    ax.set_xlabel('Estimate with 95% interval (unitless)')
     ax.grid(axis='x', lw=0.3, color='0.85')
     ax.set_axisbelow(True)
-    for s in ('top', 'right'):
-        ax.spines[s].set_visible(False)
+    for s_ in ('top', 'right'):
+        ax.spines[s_].set_visible(False)
     save(fig, 'fig_effects')
-
-
-def fig_latency() -> None:
-    lat = pd.read_csv(ROOT / 'data/processed/pipeline_latency_summary.csv')
-    labels = {'baseline_loop': ('Baseline: loop bootstrap', 'o', PALETTE[0], '-'),
-              'vectorized': ('Proposed: vectorised bootstrap', 's', PALETTE[1], '--')}
-    fig, ax = plt.subplots(figsize=(COLUMN_IN, 1.85))
-    for impl, (label, marker, colour, ls) in labels.items():
-        d = lat[lat['implementation'] == impl].sort_values('n_records')
-        ax.fill_between(d['n_records'], d['p50_ci_low'], d['p50_ci_high'], color=colour, alpha=0.18, lw=0)
-        ax.plot(d['n_records'], d['p50_ms'], marker=marker, ls=ls, color=colour, ms=4, lw=1.1, label=label,
-                mfc='white' if marker == 's' else colour)
-    sp = pd.read_csv(ROOT / 'data/processed/pipeline_speedup.csv').set_index('n_records')
-    for n in (50, 285, 2000):
-        y = lat[(lat['implementation'] == 'vectorized') & (lat['n_records'] == n)]['p50_ms'].iloc[0]
-        ax.annotate(f'{sp.loc[n, "speedup_p50"]:.1f}$\\times$', (n, y), textcoords='offset points',
-                    xytext=(0, 5), ha='center', va='bottom', fontsize=6.5)
-    ax.set_xscale('log')
-    ax.set_yscale('log')
-    ax.set_xticks([50, 100, 285, 500, 1000, 2000], ['50', '100', '285', '500', '1000', '2000'])
-    ax.minorticks_off()
-    ax.set_ylim(8, 1500)
-    ax.set_xlabel('Workload size (records per run, log scale)')
-    ax.set_ylabel('Median latency p50 (ms, log)')
-    ax.grid(lw=0.3, color='0.85')
-    ax.set_axisbelow(True)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, handlelength=2.0,
-              columnspacing=1.0)
-    for s in ('top', 'right'):
-        ax.spines[s].set_visible(False)
-    save(fig, 'fig_latency')
 
 
 def _p(value: float) -> str:
     return '<0.001' if value < 0.001 else f'{value:.3f}'
 
 
+def _f(x: float, d: int = 1) -> str:
+    return f'{x:.{d}f}'
+
+
+def _pnum(value: float) -> str:
+    """p-value for running text: three decimals, or scientific notation below 0.001."""
+    if value >= 0.001:
+        return f'{value:.3f}'
+    mant, exp = f'{value:.1e}'.split('e')
+    return f'{mant}\\times10^{{{int(exp)}}}'
+
+
 def paper_values() -> None:
-    """Extra macros (letters-only names) for the group comparisons and benchmark rows."""
-    words = {1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 50: 'Fifty', 285: 'TwoEightyFive', 2000: 'TwoThousand'}
+    """Extra macros (letters-only names) for tables, robustness and benchmark results."""
+    words = {0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 50: 'Fifty', 100: 'Hundred',
+             285: 'TwoEightyFive', 500: 'FiveHundred', 1000: 'Thousand', 2000: 'TwoThousand'}
     lines = ['% Generated by paper/make_assets.py -- do not edit by hand.']
+
+    def add(name: str, value) -> None:
+        lines.append(f'\\newcommand{{\\{name}}}{{{value}}}')
+
     groups = pd.read_csv(ROOT / 'data/processed/survey_group_summary.csv')
-    for _, g in groups[groups['sample'] == 'main_cleaned_n285'].iterrows():
-        lines.append(f"\\newcommand{{\\pMed{words[int(g['ai_frequency'])]}}}{{{g['median']:.1f}}}")
+    for sample, tag in (('main_cleaned_n285', ''), ('sensitivity_b_raw_five_level', 'B')):
+        for _, g in groups[groups['sample'] == sample].iterrows():
+            w = words[int(g['ai_frequency'])]
+            add(f'pN{tag}{w}', int(g['n']))
+            add(f'pMed{tag}{w}', _f(g['median']))
+            add(f'pIqr{tag}{w}', f"{g['p25']:g}--{g['p75']:g}")
     refs = pd.read_csv(ROOT / 'data/processed/survey_reference_comparisons.csv')
     for sample, tag in (('main_cleaned_n285', ''), ('sensitivity_b_raw_five_level', 'B')):
         for _, r in refs[refs['sample'] == sample].iterrows():
-            w = words.get(int(r['ai_frequency']))
-            if w is None:
-                continue
-            lines += [f"\\newcommand{{\\pDelta{tag}{w}}}{{{r['cliffs_delta']:.2f}}}",
-                      f"\\newcommand{{\\pDelta{tag}{w}Ci}}{{[{r['cliffs_delta_ci_low']:.2f}, {r['cliffs_delta_ci_high']:.2f}]}}",
-                      f"\\newcommand{{\\pHolm{tag}{w}}}{{{_p(r['p_value_holm'])}}}",
-                      f"\\newcommand{{\\pMedDiff{tag}{w}}}{{{r['median_difference']:+.1f}}}"]
+            w = words[int(r['ai_frequency'])]
+            add(f'pDelta{tag}{w}', _f(r['cliffs_delta'], 2))
+            add(f'pDelta{tag}{w}Ci', f"[{r['cliffs_delta_ci_low']:.2f}, {r['cliffs_delta_ci_high']:.2f}]")
+            add(f'pHolm{tag}{w}', _p(r['p_value_holm']))
+            add(f'pMedDiff{tag}{w}', f"{r['median_difference']:+.1f}")
+            add(f'pMedDiff{tag}{w}Ci', f"[{r['median_difference_ci_low']:.1f}, {r['median_difference_ci_high']:.1f}]")
     lat = pd.read_csv(ROOT / 'data/processed/pipeline_latency_summary.csv')
     sp = pd.read_csv(ROOT / 'data/processed/pipeline_speedup.csv').set_index('n_records')
-    for n in (50, 285, 2000):
+    for n in (50, 100, 285, 500, 1000, 2000):
         w = words[n]
         for impl, tag in (('baseline_loop', 'Loop'), ('vectorized', 'Vec')):
             row = lat[(lat['implementation'] == impl) & (lat['n_records'] == n)].iloc[0]
-            lines += [f"\\newcommand{{\\pLat{tag}{w}}}{{{row['p50_ms']:.1f}}}",
-                      f"\\newcommand{{\\pLatHigh{tag}{w}}}{{{row['p95_ms']:.1f}}}"]
-        lines += [f"\\newcommand{{\\pSpeed{w}}}{{{sp.loc[n, 'speedup_p50']:.2f}}}",
-                  f"\\newcommand{{\\pSpeed{w}Ci}}{{[{sp.loc[n, 'speedup_ci_low']:.2f}, {sp.loc[n, 'speedup_ci_high']:.2f}]}}"]
+            add(f'pLat{tag}{w}', _f(row['p50_ms']))
+            add(f'pLatHigh{tag}{w}', _f(row['p95_ms']))
+        add(f'pSpeed{w}', _f(sp.loc[n, 'speedup_p50'], 1))
+        add(f'pSpeed{w}Ci', f"[{sp.loc[n, 'speedup_ci_low']:.1f}, {sp.loc[n, 'speedup_ci_high']:.1f}]")
+    ok = lat.groupby('n_records')['injected_invalid_batches'].first()
+    add('pInjectRate', _f(100 * int(ok.sum()) / (6 * 30), 1))
+
+    rob = json.loads((ROOT / 'reports/robustness.json').read_text(encoding='utf-8'))
+    ov, mv, md, pw = rob['sample_overlap'], rob['multiverse'], rob['models'], rob['power']
+    add('rOverlapA', ov['main_matched_in_a_ignoring_age'])
+    add('rOverlapAge', ov['main_matched_in_a'])
+    add('rSpecs', mv['specifications'])
+    add('rDistinct', mv['distinct_samples'])
+    add('rMultiNLo', mv['n_range'][0])
+    add('rMultiNHi', mv['n_range'][1])
+    add('rMultiLo', _f(mv['rho_min'], 2))
+    add('rMultiHi', _f(mv['rho_max'], 2))
+    add('rMultiShare', int(round(100 * mv['share_ci_excludes_zero'])))
+    add('rLinF', _f(md['linearity_test_hc3_f'], 2))
+    add('rLinP', _f(md['linearity_test_hc3_p'], 2))
+    add('rLinDfA', md['linearity_df'][0])
+    add('rLinDfB', md['linearity_df'][1])
+    add('rLinFc', _f(md['linearity_test_classical_f'], 2))
+    add('rLinPc', _f(md['linearity_test_classical_p'], 2))
+    add('rBlockLinF', _f(md['exposure_block_linear_hc3_f'], 1))
+    add('rBlockLinP', _pnum(md['exposure_block_linear_hc3_p']))
+    add('rBlockCatF', _f(md['exposure_block_categorical_hc3_f'], 1))
+    add('rBlockCatP', _pnum(md['exposure_block_categorical_hc3_p']))
+    add('rCatDRTwo', _f(md['categorical_delta_r2'], 3))
+    for k, w in ((2, 'Two'), (3, 'Three'), (4, 'Four')):
+        e = md['categorical_level_effects_hc3'][str(k)]
+        add(f'rCat{w}', _f(e['b'], 2))
+        add(f'rCat{w}Ci', f"[{e['ci95'][0]:.2f}, {e['ci95'][1]:.2f}]")
+    add('rStepDaily', _f(md['daily_minus_few_per_week_b_hc3'], 2))
+    add('rStepDailyP', _f(md['daily_minus_few_per_week_p_hc3'], 2))
+    po = md['proportional_odds']
+    add('rPoOr', _f(po['odds_ratio_per_level'], 2))
+    add('rPoOrLo', _f(po['or_ci95'][0], 2))
+    add('rPoOrHi', _f(po['or_ci95'][1], 2))
+    add('rPoLr', _f(po['lr_chi2'], 1))
+    add('rPoP', _pnum(po['lr_p']))
+    add('rPower', int(round(100 * pw['power_for_rho_0_17'])))
+    add('rMinRho', _f(pw['minimum_detectable_rho_80pct'], 2))
+    adj = pd.read_csv(ROOT / 'data/processed/robustness_adjacent_levels.csv')
+    a43 = adj[(adj['sample'] == 'main_cleaned_n285') & (adj['higher_level'] == 4)].iloc[0]
+    add('rAdjDelta', _f(a43['cliffs_delta'], 2))
+    add('rAdjDeltaCi', f"[{a43['cliffs_delta_ci_low']:.2f}, {a43['cliffs_delta_ci_high']:.2f}]")
+    add('rAdjMed', f"{a43['median_difference']:+.1f}")
+    add('rAdjMedCi', f"[{a43['median_difference_ci_low']:.1f}, {a43['median_difference_ci_high']:.1f}]")
+
+    ext = json.loads((ROOT / 'reports/benchmark_b10000.json').read_text(encoding='utf-8'))
+    tags = {'original_loop': 'Orig', 'lean_loop': 'Lean', 'scipy_bootstrap': 'Scipy', 'vectorized': 'Ours'}
+    for row in ext['summary']:
+        t = tags[row['implementation']]
+        add(f'xLat{t}', f"{row['p50_ms']:,.0f}".replace(',', '{,}'))
+        add(f'xLat{t}Ci', f"[{row['p50_ci_low']:.0f}, {row['p50_ci_high']:.0f}]")
+        add(f'xRel{t}', _f(row['speedup_of_vectorized'], 2))
+        add(f'xRel{t}Ci', f"[{row['speedup_ci_low']:.2f}, {row['speedup_ci_high']:.2f}]")
+    prof = ext['profile_original_loop']
+    add('xShareSpearman', int(round(100 * prof['share_in_spearmanr'])))
+    add('xShareRank', int(round(100 * prof['share_in_rankdata'])))
+    add('xShareOverhead', int(round(100 * prof['share_spearmanr_overhead_beyond_ranking'])))
+    add('xCpu', ext['cpu_model'].replace('(R)', '').replace('  ', ' '))
+    add('xIdentical', 'identical' if ext['loop_variants_identical_ci'] else 'different')
+    import re
+    # Typeset negative numbers with a true minus sign (\\ensuremath works in text and math).
+    lines = [lines[0]] + [re.sub(r'(?<![-\d])-(?=\d)', r'\\ensuremath{-}', ln) for ln in lines[1:]]
     (OUT / 'paper_values.tex').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
 
 
@@ -144,10 +208,13 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / 'reports/latex/generated_values.tex', OUT / 'values.tex')
     res = json.loads((ROOT / 'reports/results.json').read_text(encoding='utf-8'))
+    rob = json.loads((ROOT / 'reports/robustness.json').read_text(encoding='utf-8'))
     paper_values()
     style()
-    fig_effects(res)
-    fig_latency()
+    fig_effects(res, rob)
+    stale = OUT / 'fig_latency.pdf'  # replaced by the full Table III after peer review
+    if stale.exists():
+        stale.unlink()
     print('wrote', ', '.join(sorted(p.name for p in OUT.iterdir() if p.suffix in ('.tex', '.pdf'))))
 
 
